@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/Mousumi170902/flowdesk-ai-helpdesk/actions/workflows/ci.yml/badge.svg)](https://github.com/Mousumi170902/flowdesk-ai-helpdesk/actions/workflows/ci.yml)
 
+**Live demo: https://flowdesk-mco2.onrender.com** (pick a demo account on the sign-in page). It runs on free hosting: after a quiet spell the first visit takes about a minute, the sample data resets on every restart, and the Claude features are off. See [Deploy a free demo](#deploy-a-free-demo).
+
 A real-time IT helpdesk and ticketing system. Requesters raise tickets, managers approve sensitive requests, agents work against SLA deadlines, and everyone sees changes live. Claude triages new tickets and answers plain-English questions about the data, showing the SQL it ran.
 
 **Stack:**
