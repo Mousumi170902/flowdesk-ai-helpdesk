@@ -33,6 +33,12 @@ const schema = z.object({
   AI_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
   SLA_CHECK_INTERVAL_SECONDS: z.coerce.number().int().min(0).default(60),
   SEED_DEMO_DATA: z.stringbool().default(false),
+  // With SEED_DEMO_DATA: wipe and reload the demo data at every start, so a
+  // public demo forgets visitors' changes whenever the host restarts it.
+  RESET_DEMO_DATA_ON_START: z.stringbool().default(false),
+  // Folder holding the built web app. Set it when one container serves both the
+  // app and the API (the root Dockerfile); with nginx in front, leave it unset.
+  WEB_DIR: optional(z.string()),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 

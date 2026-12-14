@@ -1,22 +1,22 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type pg from 'pg';
 import { config } from '../config.js';
-import { pool } from './pool.js';
+import { pool, withTransaction } from './pool.js';
 
 const migrationsDir = path.resolve(import.meta.dirname, '..', '..', 'migrations');
 
 /**
- * Applies every migrations/*.sql file that has not run yet, in file-name order,
- * each inside its own transaction. An advisory lock stops two app instances
- * from migrating at the same time.
+ * Applies every migrations/*.sql file that has not run yet, in file-name order.
+ * All of them run in one transaction that holds a transaction-level advisory
+ * lock, so two app instances never migrate at once and a failed file leaves the
+ * schema untouched. A transaction-level lock also works behind a transaction
+ * pooler (PgBouncer, Neon's pooled URL), where a session-level lock and its
+ * unlock can land on different server connections.
  */
-export async function migrate(client?: pg.PoolClient): Promise<string[]> {
-  const db = client ?? (await pool.connect());
-  const applied: string[] = [];
-  try {
-    await db.query('SELECT pg_advisory_lock(727001)');
+export async function migrate(): Promise<string[]> {
+  return withTransaction(async (db) => {
+    await db.query('SELECT pg_advisory_xact_lock(727001)');
     await db.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
         name text PRIMARY KEY,
@@ -25,19 +25,17 @@ export async function migrate(client?: pg.PoolClient): Promise<string[]> {
     const done = new Set((await db.query<{ name: string }>('SELECT name FROM schema_migrations')).rows.map((r) => r.name));
     const files = (await readdir(migrationsDir)).filter((f) => f.endsWith('.sql')).sort();
 
+    const applied: string[] = [];
     for (const file of files) {
       if (done.has(file)) continue;
       const sql = await readFile(path.join(migrationsDir, file), 'utf8');
-      await db.query('BEGIN');
       try {
         await db.query(sql);
-        await db.query('INSERT INTO schema_migrations (name) VALUES ($1)', [file]);
-        await db.query('COMMIT');
-        applied.push(file);
       } catch (error) {
-        await db.query('ROLLBACK');
         throw new Error(`Migration ${file} failed: ${(error as Error).message}`);
       }
+      await db.query('INSERT INTO schema_migrations (name) VALUES ($1)', [file]);
+      applied.push(file);
     }
 
     if (config.ANALYST_DB_PASSWORD) {
@@ -45,10 +43,7 @@ export async function migrate(client?: pg.PoolClient): Promise<string[]> {
       await db.query(`ALTER ROLE flowdesk_analyst LOGIN PASSWORD ${db.escapeLiteral(config.ANALYST_DB_PASSWORD)}`);
     }
     return applied;
-  } finally {
-    await db.query('SELECT pg_advisory_unlock(727001)');
-    if (!client) db.release();
-  }
+  });
 }
 
 // Allow `npm run db:migrate` to run this file directly.

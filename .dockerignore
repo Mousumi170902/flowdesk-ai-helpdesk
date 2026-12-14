@@ -1,0 +1,13 @@
+# Used by the root Dockerfile only; the per-app images use their own folder's file.
+*
+!apps/api/package.json
+!apps/api/package-lock.json
+!apps/api/tsconfig.json
+!apps/api/tsconfig.build.json
+!apps/api/src
+!apps/api/migrations
+!apps/web
+apps/web/node_modules
+apps/web/dist
+apps/web/.angular
+apps/web/**/*.log

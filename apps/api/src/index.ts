@@ -12,7 +12,7 @@ async function main() {
   const applied = await migrate();
   if (applied.length) logger.info({ applied }, 'Migrations applied');
   if (config.SEED_DEMO_DATA) {
-    const seeded = await seedDemoData();
+    const seeded = await seedDemoData({ reset: config.RESET_DEMO_DATA_ON_START });
     if (seeded) logger.info(seeded, 'Demo data loaded');
   }
 
