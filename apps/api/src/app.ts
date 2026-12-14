@@ -16,6 +16,7 @@ import { reportsRouter } from './modules/reports/routes.js';
 import { attachmentsRouter, ticketsRouter, uploadDir } from './modules/tickets/routes.js';
 import { usersRouter } from './modules/users/routes.js';
 import { buildOpenApiDocument } from './openapi.js';
+import { webApp } from './web-app.js';
 
 export function createApp() {
   mkdirSync(uploadDir, { recursive: true });
@@ -60,6 +61,7 @@ export function createApp() {
   app.use('/api/users', usersRouter);
   app.use('/api/reports', reportsRouter);
   app.use('/api/ai', aiRouter);
+  if (config.WEB_DIR) app.use(webApp(config.WEB_DIR));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

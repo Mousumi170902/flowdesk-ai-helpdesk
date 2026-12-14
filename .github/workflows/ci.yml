@@ -130,3 +130,52 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose down -v
+
+  demo-image:
+    name: Single-container demo image
+    runs-on: ubuntu-latest
+    needs: [api, web]
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: flowdesk
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the image that render.yaml deploys
+        run: docker build -t flowdesk-demo .
+      - name: Start it the way Render does
+        run: |
+          docker run -d --name demo --network host \
+            -e DATABASE_URL=postgres://postgres:postgres@localhost:5432/flowdesk \
+            -e JWT_ACCESS_SECRET=$(openssl rand -hex 32) \
+            -e REFRESH_TOKEN_SECRET=$(openssl rand -hex 32) \
+            -e SEED_DEMO_DATA=true -e RESET_DEMO_DATA_ON_START=true \
+            flowdesk-demo
+      - name: Smoke test the app and the API on one origin
+        run: |
+          set -euo pipefail
+          wait_healthy() { for i in $(seq 60); do curl -fsS localhost:10000/api/health && return 0; sleep 2; done; return 1; }
+          wait_healthy
+          curl -fsS localhost:10000/ | grep -q '<app-root'
+          # Client-side routes get the app; the build has no inline handlers the CSP would block.
+          curl -fsS -H 'accept: text/html' localhost:10000/tickets/FD-1042 | grep -q '<app-root'
+          ! curl -fsS localhost:10000/ | grep -q 'onload='
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:10000/api/nope)" = 404
+          curl -fsS "localhost:10000/socket.io/?EIO=4&transport=polling" | grep -q '"sid"'
+          login() { curl -fsS -X POST localhost:10000/api/auth/login -H 'content-type: application/json' \
+            -d '{"email":"manager@flowdesk.dev","password":"Demo@1234"}' | jq -r .accessToken; }
+          total() { curl -fsS 'localhost:10000/api/tickets?pageSize=1' -H "authorization: Bearer $1" | jq .total; }
+          token=$(login); before=$(total "$token")
+          curl -fsS -X POST localhost:10000/api/tickets -H "authorization: Bearer $token" -H 'content-type: application/json' \
+            -d '{"title":"Smoke test ticket","description":"Created by CI to check the demo reset.","category":"software","priority":"low"}' >/dev/null
+          test "$(total "$token")" = $((before + 1))
+          # A restart (what a sleeping free instance does) puts the demo data back.
+          docker restart demo && sleep 2 && wait_healthy
+          token=$(login); test "$(total "$token")" = "$before"
+      - name: Show logs on failure
+        if: failure()
+        run: docker logs demo

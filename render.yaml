@@ -1,0 +1,23 @@
+# Render Blueprint for the hosted demo: one free web service built from the root
+# Dockerfile. The database is a free Neon Postgres (Render's free Postgres is
+# deleted after 30 days); Render asks for its connection string as DATABASE_URL.
+services:
+  - type: web
+    name: flowdesk
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: REFRESH_TOKEN_SECRET
+        generateValue: true
+      - key: SEED_DEMO_DATA
+        value: "true"
+      - key: RESET_DEMO_DATA_ON_START
+        value: "true"

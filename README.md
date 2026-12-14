@@ -90,6 +90,7 @@ The browser never calls the AI service directly. The API signs the user in, chec
 ### DevOps
 - **One command to run everything.** `docker compose up` starts PostgreSQL 18, the API, the AI service and nginx serving the Angular build. There are health checks, and the containers run as non-root users.
 - **CI on every push.** API tests run against PostgreSQL, the web app is built and tested, the AI service runs pytest against the real analyst role, and finally the whole Compose stack is built and smoke-tested through nginx.
+- **Free hosting.** A second Dockerfile builds one container in which the API also serves the Angular app, on the same origin. `render.yaml` deploys it to Render's free tier with a Neon Postgres database. Migrations take a transaction-level lock, so they also work through Neon's connection pooler.
 
 ## Tech stack
 
@@ -111,6 +112,16 @@ docker compose up -d --build
 ```
 
 Open http://localhost:8080 and sign in with a demo account. To turn on the Claude features, set `ANTHROPIC_API_KEY` in `.env`. Without it, triage uses keyword rules and the analyst stays off.
+
+## Deploy a free demo
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Mousumi170902/flowdesk-ai-helpdesk)
+
+1. Create a free Postgres database on [Neon](https://neon.tech) (pick the Singapore region, or the one closest to your Render region) and copy its connection string.
+2. Click **Deploy to Render**, paste the connection string as `DATABASE_URL`, and apply. Render generates the JWT secrets.
+3. When the build finishes, open the `onrender.com` URL and sign in with a demo account.
+
+The demo reloads its sample data every time it starts, so visitors' changes do not last. On the free plan the service sleeps after 15 minutes without visits, and the first visit after that takes about a minute while it starts up again. Uploaded files are lost on restart, and the Claude features stay off unless you also deploy the AI service and set `AI_SERVICE_URL`.
 
 ## Run it for development
 
@@ -161,5 +172,6 @@ apps/
   web/   Angular app and its nginx config
   ai/    FastAPI service: triage and the data analyst
 compose.yaml              the full stack
+Dockerfile, render.yaml   one-container build and the Render Blueprint for the free demo
 .github/workflows/ci.yml  tests, builds and the Compose smoke test
 ```
