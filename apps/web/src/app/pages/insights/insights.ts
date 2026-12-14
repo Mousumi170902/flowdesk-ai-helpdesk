@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Bot, FileDown, LoaderCircle, LucideAngularModule, Send, Sparkles } from 'lucide-angular';
 import { ApiService, errorMessage, saveBlob } from '../../core/api.service';
@@ -42,9 +42,10 @@ const EXAMPLES = [
           Claude writes read-only SQL against the reporting views, runs it with a locked-down database role, and explains the result. The SQL it ran is shown with every answer.
         </p>
 
-        @if (status() && !status()!.analyst) {
+        @if (analystOff()) {
           <p class="mt-4 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
-            The analyst needs the AI service running with an Anthropic credential. Everything else on this page works without it.
+            The analyst is switched off on this server: it needs the AI service and an Anthropic API key, and the free live demo runs
+            without them. Everything else on this page works.
           </p>
         }
 
@@ -92,17 +93,19 @@ const EXAMPLES = [
               <p class="flex items-center gap-2 text-sm text-slate-500"><lucide-icon [img]="icons.LoaderCircle" class="size-4 animate-spin" /> Analysing…</p>
             }
           } @empty {
-            <div class="flex flex-wrap gap-2">
-              @for (e of examples; track e) {
-                <button type="button" class="rounded-full border border-slate-200 px-3 py-1.5 text-left text-xs text-slate-600 hover:border-brand-500 hover:text-brand-700" (click)="ask(e)">{{ e }}</button>
-              }
-            </div>
+            @if (!analystOff()) {
+              <div class="flex flex-wrap gap-2">
+                @for (e of examples; track e) {
+                  <button type="button" class="rounded-full border border-slate-200 px-3 py-1.5 text-left text-xs text-slate-600 hover:border-brand-500 hover:text-brand-700" (click)="ask(e)">{{ e }}</button>
+                }
+              </div>
+            }
           }
         </div>
 
         <form class="mt-5 flex gap-2" (ngSubmit)="ask(question)">
-          <input name="question" class="input" [(ngModel)]="question" placeholder="Ask about tickets, SLAs, agents, categories…" maxlength="500" aria-label="Question" />
-          <button type="submit" class="btn-primary" [disabled]="asking() || question.trim().length < 5">
+          <input name="question" class="input" [(ngModel)]="question" [disabled]="analystOff()" placeholder="Ask about tickets, SLAs, agents, categories…" maxlength="500" aria-label="Question" />
+          <button type="submit" class="btn-primary" [disabled]="analystOff() || asking() || question.trim().length < 5">
             <lucide-icon [img]="icons.Send" class="size-4" /> Ask
           </button>
         </form>
@@ -157,6 +160,8 @@ export class InsightsPage {
   private readonly toast = inject(ToastService);
 
   protected readonly status = signal<AiStatus | null>(null);
+  // Only once the server has said so: until the status arrives the form stays usable.
+  protected readonly analystOff = computed(() => this.status()?.analyst === false);
   protected readonly history = signal<Exchange[]>([]);
   protected readonly asking = signal(false);
   protected readonly exporting = signal(false);
