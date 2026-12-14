@@ -2,7 +2,7 @@
 
 A real-time service desk: requesters raise tickets, managers approve sensitive requests, agents work them against SLA deadlines, and everyone sees changes live. Claude triages new tickets and answers plain-English questions about the data.
 
-> **Status:** the backend (API, database, realtime, SLA monitor, tests) is done. The Angular frontend, the Python AI service, Docker Compose and CI are being added.
+> **Status:** the backend and the Angular frontend are done. The Python AI service, Docker Compose and CI are being added.
 
 ## Backend highlights
 
@@ -23,7 +23,25 @@ A real-time service desk: requesters raise tickets, managers approve sensitive r
   - The CSV export guards against spreadsheet formula injection.
 - **AI triage with a fallback.** Claude picks the category and priority and drafts a reply. If the AI service is down, a keyword classifier answers instead, so tickets can always be created.
 - **API docs.** OpenAPI 3.1 docs are generated from the same zod schemas that validate requests, at `/api/docs`.
-- **Tests.** 49 integration and unit tests (Vitest + Supertest) run against a real PostgreSQL database.
+- **Tests.** 50 integration and unit tests (Vitest + Supertest) run against a real PostgreSQL database.
+
+## Frontend highlights
+
+- **Angular 21, zoneless, signals only.** Standalone components, the new `@if` / `@for` control flow and Tailwind CSS 4.
+- **One dashboard per role.**
+  - Managers get KPIs, created-vs-resolved trends, approvals and agent performance.
+  - Agents get their queue ordered by SLA deadline.
+  - Requesters get their open requests and fixes waiting for confirmation.
+- **Live without refreshing.** Socket.IO pushes new notifications, ticket changes and which teammates are online. Changed rows flash in the ticket list.
+- **Smart ticket form.** It suggests a category and priority while the user types, and warns when a request will need a manager's approval.
+- **Sessions that survive token expiry.**
+  - The access token is kept in memory only.
+  - On a 401 the interceptor refreshes once and retries. Parallel requests share that one refresh, because the server rotates the cookie and would treat a second, parallel use as theft.
+- **Accessible charts.**
+  - Chart.js trends come with a legend and a "Show table" view.
+  - The colors are checked for color-blind contrast.
+  - Numbers show "—" until they load, never a misleading 0.
+- **Insights page.** Ask the AI analyst questions in plain English, or export a CSV for Power BI / Excel.
 
 ## Tech stack
 
@@ -32,11 +50,12 @@ A real-time service desk: requesters raise tickets, managers approve sensitive r
 | API | Node.js 24, TypeScript, Express 5, zod, Socket.IO, pino |
 | Database | PostgreSQL (full-text search, views, enums, generated columns) |
 | Auth | JWT access tokens, rotating refresh tokens, bcrypt |
-| Tests | Vitest, Supertest, socket.io-client |
+| Web | Angular 21 (signals, zoneless), Tailwind CSS 4, Chart.js, lucide icons |
+| Tests | Vitest, Supertest, socket.io-client, Angular TestBed |
 
-## Run the API locally
+## Run it locally
 
-You need Node.js 20 or newer. You don't need Docker or an installed PostgreSQL: a local database runs from npm.
+You need Node.js 22 or newer. You don't need Docker or an installed PostgreSQL: a local database runs from npm.
 
 ```bash
 cd apps/api
@@ -45,6 +64,11 @@ npm run db:local          # terminal 1: starts PostgreSQL on port 5433
 npm run db:seed           # terminal 2: creates tables and loads demo data
 npm run dev               # API on http://localhost:4000, docs at /api/docs
 npm test                  # runs the test suite against the flowdesk_test database
+
+cd ../web
+npm install
+npm start                 # http://localhost:4200, proxies /api and /socket.io to the API
+npm test                  # unit tests
 ```
 
 Demo accounts (password `Demo@1234`):

@@ -38,6 +38,21 @@ describe('reports', () => {
     expect(agents.body.items.find((x: { agentId: string }) => x.agentId === t.agent.id)).toMatchObject({ resolvedTickets: 1 });
   });
 
+  it('counts "last N days" by calendar day in both the summary and the volume chart', async () => {
+    const first = await raiseTicket(t.customer);
+    const before = await raiseTicket(t.customer);
+    // Start of the oldest day in a 7-day window, and late on the day just before it.
+    await pool.query(`UPDATE tickets SET created_at = current_date - 6 WHERE id = $1`, [first.id]);
+    await pool.query(`UPDATE tickets SET created_at = current_date - 7 + interval '23 hours' WHERE id = $1`, [before.id]);
+
+    const summary = await api().get('/api/reports/summary?days=7').set(bearer(t.manager));
+    const volume = await api().get('/api/reports/volume?days=7').set(bearer(t.manager));
+    const charted = volume.body.items.reduce((n: number, d: { created: number }) => n + Number(d.created), 0);
+    expect(volume.body.items).toHaveLength(7);
+    expect(summary.body.createdInPeriod).toBe(1);
+    expect(charted).toBe(1);
+  });
+
   it('is closed to requesters, and the export to agents', async () => {
     expect((await api().get('/api/reports/summary').set(bearer(t.customer))).status).toBe(403);
     expect((await api().get('/api/reports/export.csv').set(bearer(t.agent))).status).toBe(403);

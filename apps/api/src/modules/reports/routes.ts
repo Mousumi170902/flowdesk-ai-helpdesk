@@ -9,6 +9,8 @@ import { parse } from '../../lib/errors.js';
 import { authenticate, authorize } from '../../middleware/auth.js';
 
 const Period = z.object({ days: z.coerce.number().int().min(1).max(365).default(30) });
+/** "Last N days" means today plus the N-1 calendar days before it, the same window as the volume chart. */
+const PERIOD_START = `(current_date - ($1::int - 1))`;
 const ExportQuery = z
   .object({ from: z.iso.date().optional(), to: z.iso.date().optional() })
   .refine((v) => !v.from || !v.to || v.from <= v.to, '"from" must be on or before "to"');
@@ -19,8 +21,8 @@ reportsRouter.use(authenticate, authorize('admin', 'manager', 'agent'));
 reportsRouter.get('/summary', async (req, res) => {
   const { days } = parse(Period, req.query);
   const summary = await queryOne(
-    `WITH f AS (SELECT *, created_at >= now() - make_interval(days => $1) AS in_period,
-                          resolved_at >= now() - make_interval(days => $1) AS resolved_in_period
+    `WITH f AS (SELECT *, created_at >= ${PERIOD_START} AS in_period,
+                          resolved_at >= ${PERIOD_START} AS resolved_in_period
                 FROM v_ticket_facts)
      SELECT
        count(*) FILTER (WHERE is_open)                                 AS "openTickets",
@@ -45,7 +47,7 @@ reportsRouter.get('/volume', async (req, res) => {
   const { days } = parse(Period, req.query);
   const items = await query(
     `SELECT to_char(day, 'YYYY-MM-DD') AS day, created, resolved
-     FROM v_daily_ticket_volume WHERE day > current_date - $1::int ORDER BY day`,
+     FROM v_daily_ticket_volume WHERE day >= ${PERIOD_START} ORDER BY day`,
     [days],
   );
   res.json({ days, items });
@@ -56,7 +58,7 @@ reportsRouter.get('/breakdown', async (req, res) => {
   const by = (column: string) =>
     query<{ key: string; count: number }>(
       `SELECT ${column} AS key, count(*) AS count FROM v_ticket_facts
-       WHERE created_at >= now() - make_interval(days => $1) GROUP BY 1 ORDER BY 2 DESC`,
+       WHERE created_at >= ${PERIOD_START} GROUP BY 1 ORDER BY 2 DESC`,
       [days],
     );
   const [byCategory, byPriority, byStatus] = await Promise.all([by('category'), by('priority'), by('status')]);
