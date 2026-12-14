@@ -1,11 +1,47 @@
 # FlowDesk
 
-A real-time service desk: requesters raise tickets, managers approve sensitive requests, agents work them against SLA deadlines, and everyone sees changes live. Claude triages new tickets and answers plain-English questions about the data.
+[![CI](https://github.com/Mousumi170902/flowdesk/actions/workflows/ci.yml/badge.svg)](https://github.com/Mousumi170902/flowdesk/actions/workflows/ci.yml)
 
-> **Status:** the backend and the Angular frontend are done. The Python AI service, Docker Compose and CI are being added.
+A real-time service desk. Requesters raise tickets, managers approve sensitive requests, agents work against SLA deadlines, and everyone sees changes live. Claude triages new tickets and answers plain-English questions about the data, showing the SQL it ran.
 
-## Backend highlights
+**Stack:**
+- Angular 21 frontend
+- Node.js + Express API with Socket.IO
+- PostgreSQL
+- Python FastAPI service for the Claude features
+- Docker Compose and GitHub Actions
 
+![Manager dashboard](docs/screenshots/manager-dashboard.png)
+
+| | |
+| --- | --- |
+| ![Ticket list](docs/screenshots/tickets.png) | ![Ticket detail](docs/screenshots/ticket-detail.png) |
+| ![New ticket with live triage](docs/screenshots/new-ticket.png) | ![Agent dashboard](docs/screenshots/agent-dashboard.png) |
+
+## What it does
+
+- **Requesters** raise tickets. As they type, a category and priority are suggested. They then follow progress live and confirm or reopen fixes.
+- **Agents** work a queue ordered by SLA deadline. They reply to requesters or leave internal notes, attach files, and move tickets through the workflow.
+- **Managers** approve access and billing requests, watch the KPIs and trends, export data for Power BI / Excel, and ask the AI analyst questions.
+- **Admins** manage users and roles.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  B[Browser<br/>Angular app] -->|HTTPS + WebSocket| N[nginx]
+  N -->|/api, /socket.io| A[API<br/>Express + Socket.IO]
+  A --> P[(PostgreSQL)]
+  A -->|internal token| I[AI service<br/>FastAPI]
+  I -->|Claude API| C[Claude]
+  I -->|read-only role,<br/>views only| P
+```
+
+The browser never calls the AI service directly. The API signs the user in, checks the role and applies a rate limit, and only then forwards the question.
+
+## Highlights
+
+### Backend
 - **Approval workflow as a state machine.** Ticket actions, allowed states and roles live in one table ([workflow.ts](apps/api/src/modules/tickets/workflow.ts)). The API, the UI's buttons and the tests all read it.
 - **Role-based access.** There are four roles: admin, manager, agent and requester. Requesters see only their own tickets. Internal notes and AI draft replies never reach them.
 - **Secure sessions.**
@@ -19,59 +55,96 @@ A real-time service desk: requesters raise tickets, managers approve sensitive r
   - Warns the agent at 75% of the allowed time and alerts managers on breach.
   - Safe to run on several instances (`FOR UPDATE SKIP LOCKED`).
 - **Reporting layer.**
-  - SQL views feed the dashboard, a Power BI / Excel CSV export and the AI analyst.
+  - SQL views feed the dashboard, the CSV export and the AI analyst, so all three use one definition of "breached" and "resolution time".
   - The CSV export guards against spreadsheet formula injection.
-- **AI triage with a fallback.** Claude picks the category and priority and drafts a reply. If the AI service is down, a keyword classifier answers instead, so tickets can always be created.
 - **API docs.** OpenAPI 3.1 docs are generated from the same zod schemas that validate requests, at `/api/docs`.
-- **Tests.** 50 integration and unit tests (Vitest + Supertest) run against a real PostgreSQL database.
 
-## Frontend highlights
-
-- **Angular 21, zoneless, signals only.** Standalone components, the new `@if` / `@for` control flow and Tailwind CSS 4.
-- **One dashboard per role.**
-  - Managers get KPIs, created-vs-resolved trends, approvals and agent performance.
-  - Agents get their queue ordered by SLA deadline.
-  - Requesters get their open requests and fixes waiting for confirmation.
-- **Live without refreshing.** Socket.IO pushes new notifications, ticket changes and which teammates are online. Changed rows flash in the ticket list.
-- **Smart ticket form.** It suggests a category and priority while the user types, and warns when a request will need a manager's approval.
+### Frontend
+- **Angular 21, zoneless, signals only.** Standalone components, the `@if` / `@for` control flow and Tailwind CSS 4.
+- **One dashboard per role.** Changed ticket rows flash as live updates arrive.
 - **Sessions that survive token expiry.**
   - The access token is kept in memory only.
-  - On a 401 the interceptor refreshes once and retries. Parallel requests share that one refresh, because the server rotates the cookie and would treat a second, parallel use as theft.
+  - On a 401 the interceptor refreshes once and retries. Parallel requests share that one refresh, because the server would treat a second, parallel use of the rotated cookie as theft.
 - **Accessible charts.**
   - Chart.js trends come with a legend and a "Show table" view.
   - The colors are checked for color-blind contrast.
   - Numbers show "—" until they load, never a misleading 0.
-- **Insights page.** Ask the AI analyst questions in plain English, or export a CSV for Power BI / Excel.
+
+### AI (Claude)
+- **Triage with structured output.**
+  - Claude returns the category, priority, a one-line summary and a first reply, validated against a Pydantic schema.
+  - If the AI service is down or has no credential, the API uses a keyword classifier instead, so tickets can always be created.
+- **Data analyst agent.**
+  - Claude writes SQL through a `run_sql` tool (the Anthropic SDK's tool runner), reads the results and answers in plain English.
+  - The UI shows every query it ran and the result table it relied on.
+- **Defense in depth for the analyst's SQL.**
+  1. A SQL guard allows only a single SELECT.
+  2. A PostgreSQL role can read the four reporting views and nothing else, so it never sees emails or password hashes.
+  3. Every query runs in a read-only transaction, with a statement timeout and a row cap.
+- **Production touches.**
+  - If Claude declines a request, a server-side refusal fallback retries it.
+  - Prompt caching makes the later turns of the agent loop cheaper.
+  - Effort is set per task: low for triage, medium for analysis.
+  - A shared internal token sits between the API and the AI service.
+
+### DevOps
+- **One command to run everything.** `docker compose up` starts PostgreSQL 18, the API, the AI service and nginx serving the Angular build. There are health checks, and the containers run as non-root users.
+- **CI on every push.** API tests run against PostgreSQL, the web app is built and tested, the AI service runs pytest against the real analyst role, and finally the whole Compose stack is built and smoke-tested through nginx.
 
 ## Tech stack
 
 | Layer | Tools |
 | --- | --- |
-| API | Node.js 24, TypeScript, Express 5, zod, Socket.IO, pino |
-| Database | PostgreSQL (full-text search, views, enums, generated columns) |
-| Auth | JWT access tokens, rotating refresh tokens, bcrypt |
 | Web | Angular 21 (signals, zoneless), Tailwind CSS 4, Chart.js, lucide icons |
-| Tests | Vitest, Supertest, socket.io-client, Angular TestBed |
+| API | Node.js 24, TypeScript, Express 5, zod, Socket.IO, pino |
+| AI service | Python, FastAPI, Anthropic SDK (Claude Opus 5.5), psycopg 3 |
+| Database | PostgreSQL (full-text search, views, enums, least-privilege roles) |
+| Auth | JWT access tokens, rotating refresh tokens, bcrypt |
+| Tests | Vitest, Supertest, Angular TestBed, pytest |
+| Delivery | Docker, Docker Compose, nginx, GitHub Actions |
 
-## Run it locally
-
-You need Node.js 22 or newer. You don't need Docker or an installed PostgreSQL: a local database runs from npm.
+## Run it with Docker
 
 ```bash
-cd apps/api
-npm install
-npm run db:local          # terminal 1: starts PostgreSQL on port 5433
-npm run db:seed           # terminal 2: creates tables and loads demo data
-npm run dev               # API on http://localhost:4000, docs at /api/docs
-npm test                  # runs the test suite against the flowdesk_test database
-
-cd ../web
-npm install
-npm start                 # http://localhost:4200, proxies /api and /socket.io to the API
-npm test                  # unit tests
+cp .env.example .env      # fill in the secrets; `openssl rand -hex 32` makes a good one
+docker compose up -d --build
 ```
 
-Demo accounts (password `Demo@1234`):
+Open http://localhost:8080 and sign in with a demo account. To turn on the Claude features, set `ANTHROPIC_API_KEY` in `.env`. Without it, triage uses keyword rules and the analyst stays off.
+
+## Run it for development
+
+You need Node.js 22 or newer and Python 3.11 or newer. You don't need Docker or an installed PostgreSQL: a local database runs from npm.
+
+```bash
+# API: http://localhost:4000, docs at /api/docs
+cd apps/api && npm install
+npm run db:local          # terminal 1: PostgreSQL on port 5433
+npm run db:seed           # terminal 2: tables and demo data
+npm run dev
+
+# Web: http://localhost:4200 (proxies /api and /socket.io to the API)
+cd apps/web && npm install && npm start
+
+# AI service (optional): http://localhost:8000
+cd apps/ai && python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+ant auth login            # or set ANTHROPIC_API_KEY
+.venv/bin/uvicorn app.main:app --port 8000
+```
+
+To connect the API to the AI service, set `AI_SERVICE_URL=http://localhost:8000` in `apps/api/.env`. For the analyst, also set `ANALYST_DB_PASSWORD` there and `ANALYST_DATABASE_URL` for the AI service (see [apps/ai](apps/ai/README.md)).
+
+## Tests
+
+| Part | Command | What runs |
+| --- | --- | --- |
+| API | `cd apps/api && npm test` | 50 integration tests against a real PostgreSQL database |
+| Web | `cd apps/web && npm test` | Auth interceptor, SLA countdown and activity timeline |
+| AI service | `cd apps/ai && .venv/bin/pytest` | SQL guard, HTTP contract with a stubbed Claude client, and the analyst role's database limits |
+
+## Demo accounts
+
+All demo accounts use the password `Demo@1234`.
 
 | Role | Email |
 | --- | --- |
@@ -79,3 +152,14 @@ Demo accounts (password `Demo@1234`):
 | Manager | manager@flowdesk.dev |
 | Agent | agent@flowdesk.dev |
 | Requester | customer@flowdesk.dev |
+
+## Project layout
+
+```
+apps/
+  api/   Express API: auth, tickets and workflow, realtime, SLA monitor, reports, migrations
+  web/   Angular app and its nginx config
+  ai/    FastAPI service: triage and the data analyst
+compose.yaml              the full stack
+.github/workflows/ci.yml  tests, builds and the Compose smoke test
+```

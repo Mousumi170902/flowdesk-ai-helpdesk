@@ -1,0 +1,65 @@
+# The whole stack: PostgreSQL, the API, the AI service and the web app behind nginx.
+#   cp .env.example .env    # then fill in the secrets
+#   docker compose up -d --build
+# Open http://localhost:8080 (or WEB_PORT) and sign in with a demo account.
+
+name: flowdesk
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: flowdesk
+      POSTGRES_USER: flowdesk
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flowdesk -d flowdesk"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: apps/api
+    environment:
+      DATABASE_URL: postgres://flowdesk:${POSTGRES_PASSWORD}@db:5432/flowdesk
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Set JWT_ACCESS_SECRET in .env}
+      REFRESH_TOKEN_SECRET: ${REFRESH_TOKEN_SECRET:?Set REFRESH_TOKEN_SECRET in .env}
+      ANALYST_DB_PASSWORD: ${ANALYST_DB_PASSWORD:?Set ANALYST_DB_PASSWORD in .env}
+      AI_SERVICE_URL: http://ai:8000
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:?Set AI_SERVICE_TOKEN in .env}
+      CORS_ORIGIN: http://localhost:${WEB_PORT:-8080}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ai:
+    build: apps/ai
+    environment:
+      # Optional. Without a key, triage falls back to keyword rules and the analyst is off.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANALYST_DATABASE_URL: postgresql://flowdesk_analyst:${ANALYST_DB_PASSWORD}@db:5432/flowdesk
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build: apps/web
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  uploads:
