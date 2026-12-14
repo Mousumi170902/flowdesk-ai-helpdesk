@@ -1,8 +1,8 @@
 # FlowDesk
 
-[![CI](https://github.com/Mousumi170902/flowdesk/actions/workflows/ci.yml/badge.svg)](https://github.com/Mousumi170902/flowdesk/actions/workflows/ci.yml)
+[![CI](https://github.com/Mousumi170902/flowdesk-ai-helpdesk/actions/workflows/ci.yml/badge.svg)](https://github.com/Mousumi170902/flowdesk-ai-helpdesk/actions/workflows/ci.yml)
 
-A real-time service desk. Requesters raise tickets, managers approve sensitive requests, agents work against SLA deadlines, and everyone sees changes live. Claude triages new tickets and answers plain-English questions about the data, showing the SQL it ran.
+A real-time IT helpdesk and ticketing system. Requesters raise tickets, managers approve sensitive requests, agents work against SLA deadlines, and everyone sees changes live. Claude triages new tickets and answers plain-English questions about the data, showing the SQL it ran.
 
 **Stack:**
 - Angular 21 frontend
