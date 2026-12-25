@@ -1,6 +1,6 @@
 """The "ask your data" analyst.
 
-Claude writes SQL over the reporting views and runs it through a read-only
+The model writes SQL over the reporting views and runs it through a read-only
 tool, then answers in plain English. The response lists every query that ran,
 so a manager can check where each number came from.
 """

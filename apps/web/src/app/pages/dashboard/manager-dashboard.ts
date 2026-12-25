@@ -44,7 +44,7 @@ import { VolumeChart } from '../../shared/volume-chart';
       <app-stat-tile label="Avg. resolution" [value]="hours(summary()?.avgResolutionHours)" [icon]="icons.Hourglass" hint="From raised to resolved" />
       <app-stat-tile label="Avg. first response" [value]="minutes(summary()?.avgFirstResponseMinutes)" [icon]="icons.Clock" hint="Until a person replies" />
       <app-stat-tile label="Created" [value]="summary()?.createdInPeriod ?? null" [icon]="icons.Inbox" [hint]="'In the last ' + days() + ' days'" />
-      <app-stat-tile label="Triaged by AI" [value]="pct(summary()?.aiTriagedPct)" [icon]="icons.Sparkles" chip="bg-violet-50 text-violet-700" hint="Category and priority set by Claude" />
+      <app-stat-tile label="Triaged by AI" [value]="pct(summary()?.aiTriagedPct)" [icon]="icons.Sparkles" chip="bg-violet-50 text-violet-700" hint="Category and priority set by AI" />
     </div>
 
     <div class="mt-4 grid gap-4 lg:grid-cols-3" [class.opacity-60]="loading()">

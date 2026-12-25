@@ -82,7 +82,7 @@ import { buildTimeline } from './timeline';
             <section class="card border-violet-200 bg-violet-50/40 p-6">
               <h2 class="card-title flex items-center gap-2">
                 <lucide-icon [img]="icons.Sparkles" class="size-4 text-violet-600" /> Triage notes
-                <span class="text-xs font-normal text-slate-500">{{ d.ticket.triagedBy === 'ai' ? 'by Claude' : d.ticket.triagedBy === 'rules' ? 'by keyword rules' : 'set manually' }}</span>
+                <span class="text-xs font-normal text-slate-500">{{ d.ticket.triagedBy === 'ai' ? 'by AI' : d.ticket.triagedBy === 'rules' ? 'by keyword rules' : 'set manually' }}</span>
               </h2>
               @if (d.ticket.aiSummary) {
                 <p class="mt-3 text-sm text-slate-700"><span class="font-medium">Summary:</span> {{ d.ticket.aiSummary }}</p>

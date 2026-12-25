@@ -114,7 +114,7 @@ const MAX_FILES = 3;
             </dl>
             <p class="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">{{ s.summary }}</p>
             <p class="mt-3 text-xs text-slate-500">
-              {{ s.source === 'ai' ? 'Suggested by Claude.' : 'Suggested by keyword rules (the AI service is offline).' }}
+              {{ s.source === 'ai' ? 'Suggested by AI.' : 'Suggested by keyword rules (the AI service is offline).' }}
             </p>
             @if (form.controls.category.value !== s.category || form.controls.priority.value !== s.priority) {
               <button type="button" class="btn-secondary btn-sm mt-3 w-full" (click)="apply(s)">Use these values</button>

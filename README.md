@@ -4,15 +4,15 @@
 
 [![CI](https://github.com/Mousumi170902/flowdesk-ai-helpdesk/actions/workflows/ci.yml/badge.svg)](https://github.com/Mousumi170902/flowdesk-ai-helpdesk/actions/workflows/ci.yml)
 
-**Live demo: https://flowdesk-mco2.onrender.com** (pick a demo account on the sign-in page). It runs on free hosting: after a quiet spell the first visit takes about a minute, the sample data resets on every restart, and the Claude features are off. See [Deploy a free demo](#deploy-a-free-demo).
+**Live demo: https://flowdesk-mco2.onrender.com** (pick a demo account on the sign-in page). It runs on free hosting: after a quiet spell the first visit takes about a minute, the sample data resets on every restart, and the AI features are off. See [Deploy a free demo](#deploy-a-free-demo).
 
-A real-time IT helpdesk and ticketing system. Requesters raise tickets, managers approve sensitive requests, agents work against SLA deadlines, and everyone sees changes live. Claude triages new tickets and answers plain-English questions about the data, showing the SQL it ran.
+A real-time IT helpdesk and ticketing system. Requesters raise tickets, managers approve sensitive requests, agents work against SLA deadlines, and everyone sees changes live. AI triages new tickets and answers plain-English questions about the data, showing the SQL it ran.
 
 **Stack:**
 - Angular 21 frontend
 - Node.js + Express API with Socket.IO
 - PostgreSQL
-- Python FastAPI service for the Claude features
+- Python FastAPI service for the AI features
 - Docker Compose and GitHub Actions
 
 ![Manager dashboard](docs/screenshots/manager-dashboard.png)
@@ -37,7 +37,7 @@ flowchart LR
   N -->|/api, /socket.io| A[API<br/>Express + Socket.IO]
   A --> P[(PostgreSQL)]
   A -->|internal token| I[AI service<br/>FastAPI]
-  I -->|Claude API| C[Claude]
+  I -->|LLM API| C[Language model]
   I -->|read-only role,<br/>views only| P
 ```
 
@@ -74,19 +74,19 @@ The browser never calls the AI service directly. The API signs the user in, chec
   - The colors are checked for color-blind contrast.
   - Numbers show "—" until they load, never a misleading 0.
 
-### AI (Claude)
+### AI
 - **Triage with structured output.**
-  - Claude returns the category, priority, a one-line summary and a first reply, validated against a Pydantic schema.
+  - The model returns the category, priority, a one-line summary and a first reply, validated against a Pydantic schema.
   - If the AI service is down or has no credential, the API uses a keyword classifier instead, so tickets can always be created.
 - **Data analyst agent.**
-  - Claude writes SQL through a `run_sql` tool (the Anthropic SDK's tool runner), reads the results and answers in plain English.
+  - The model writes SQL through a `run_sql` tool (the Anthropic SDK's tool runner), reads the results and answers in plain English.
   - The UI shows every query it ran and the result table it relied on.
 - **Defense in depth for the analyst's SQL.**
   1. A SQL guard allows only a single SELECT.
   2. A PostgreSQL role can read the four reporting views and nothing else, so it never sees emails or password hashes.
   3. Every query runs in a read-only transaction, with a statement timeout and a row cap.
 - **Production touches.**
-  - If Claude declines a request, a server-side refusal fallback retries it.
+  - If the model declines a request, a server-side refusal fallback retries it.
   - Prompt caching makes the later turns of the agent loop cheaper.
   - Effort is set per task: low for triage, medium for analysis.
   - A shared internal token sits between the API and the AI service.
@@ -102,7 +102,7 @@ The browser never calls the AI service directly. The API signs the user in, chec
 | --- | --- |
 | Web | Angular 21 (signals, zoneless), Tailwind CSS 4, Chart.js, lucide icons |
 | API | Node.js 24, TypeScript, Express 5, zod, Socket.IO, pino |
-| AI service | Python, FastAPI, Anthropic SDK (Claude Opus 5.5), psycopg 3 |
+| AI service | Python, FastAPI, Anthropic SDK, psycopg 3 |
 | Database | PostgreSQL (full-text search, views, enums, least-privilege roles) |
 | Auth | JWT access tokens, rotating refresh tokens, bcrypt |
 | Tests | Vitest, Supertest, Angular TestBed, pytest |
@@ -115,7 +115,7 @@ cp .env.example .env      # fill in the secrets; `openssl rand -hex 32` makes a 
 docker compose up -d --build
 ```
 
-Open http://localhost:8080 and sign in with a demo account. To turn on the Claude features, set `ANTHROPIC_API_KEY` in `.env`. Without it, triage uses keyword rules and the analyst stays off.
+Open http://localhost:8080 and sign in with a demo account. To turn on the AI features, set `ANTHROPIC_API_KEY` in `.env`. Without it, triage uses keyword rules and the analyst stays off.
 
 ## Deploy a free demo
 
@@ -125,7 +125,7 @@ Open http://localhost:8080 and sign in with a demo account. To turn on the Claud
 2. Click **Deploy to Render**, paste the connection string as `DATABASE_URL`, and apply. Render generates the JWT secrets.
 3. When the build finishes, open the `onrender.com` URL and sign in with a demo account.
 
-The demo reloads its sample data every time it starts, so visitors' changes do not last. On the free plan the service sleeps after 15 minutes without visits, and the first visit after that takes about a minute while it starts up again. Uploaded files are lost on restart, and the Claude features stay off unless you also deploy the AI service and set `AI_SERVICE_URL`.
+The demo reloads its sample data every time it starts, so visitors' changes do not last. On the free plan the service sleeps after 15 minutes without visits, and the first visit after that takes about a minute while it starts up again. Uploaded files are lost on restart, and the AI features stay off unless you also deploy the AI service and set `AI_SERVICE_URL`.
 
 ## Run it for development
 
@@ -155,7 +155,7 @@ To connect the API to the AI service, set `AI_SERVICE_URL=http://localhost:8000`
 | --- | --- | --- |
 | API | `cd apps/api && npm test` | 50 integration tests against a real PostgreSQL database |
 | Web | `cd apps/web && npm test` | Auth interceptor, SLA countdown and activity timeline |
-| AI service | `cd apps/ai && .venv/bin/pytest` | SQL guard, HTTP contract with a stubbed Claude client, and the analyst role's database limits |
+| AI service | `cd apps/ai && .venv/bin/pytest` | SQL guard, HTTP contract with a stubbed model client, and the analyst role's database limits |
 
 ## Demo accounts
 

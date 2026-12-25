@@ -16,7 +16,7 @@ class QueryResult:
 
 
 class QueryError(Exception):
-    """PostgreSQL rejected or cancelled the query. The message is safe to show Claude."""
+    """PostgreSQL rejected or cancelled the query. The message is safe to show the model."""
 
 
 def _plain(value: object) -> object:

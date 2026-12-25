@@ -29,7 +29,7 @@ const unavailable = () =>
 export const aiRouter = Router();
 aiRouter.use(authenticate);
 
-/** Tells the UI whether answers come from Claude or from the rules fallback. */
+/** Tells the UI whether answers come from the AI service or from the rules fallback. */
 aiRouter.get('/status', async (_req, res) => {
   if (!config.AI_SERVICE_URL) return void res.json({ triage: 'rules', analyst: false });
   try {

@@ -1,4 +1,4 @@
-"""The Claude client and the request options every call shares."""
+"""The LLM client and the request options every call shares."""
 
 import anthropic
 
@@ -10,7 +10,7 @@ FALLBACK_OPTIONS = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "
 
 
 class LLMRefusal(Exception):
-    """Claude, and the fallback model, declined the request."""
+    """The model, and the fallback model, declined the request."""
 
 
 def make_client() -> anthropic.Anthropic | None:

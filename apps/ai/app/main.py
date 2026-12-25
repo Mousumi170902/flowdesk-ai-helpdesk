@@ -24,7 +24,7 @@ from .triage import Triage, TriageRequest, triage
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("flowdesk.ai")
 
-app = FastAPI(title="FlowDesk AI", version="1.0.0", description="Ticket triage and the data analyst, powered by Claude.")
+app = FastAPI(title="FlowDesk AI", version="1.0.0", description="Ticket triage and the data analyst, powered by a large language model.")
 
 
 @lru_cache

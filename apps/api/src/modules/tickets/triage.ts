@@ -1,5 +1,5 @@
 /**
- * Classifies a new ticket. The AI service (Claude) is tried first; if it is not
+ * Classifies a new ticket. The AI service is tried first; if it is not
  * configured, slow, or failing, a keyword-rules classifier answers instead, so
  * ticket creation never depends on the AI being up.
  */

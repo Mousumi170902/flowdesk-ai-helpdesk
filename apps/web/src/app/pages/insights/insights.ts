@@ -34,12 +34,12 @@ const EXAMPLES = [
           <lucide-icon [img]="icons.Bot" class="size-4 text-violet-600" /> AI data analyst
           @if (status(); as s) {
             <span class="rounded-full px-2 py-0.5 text-xs font-medium" [class]="s.analyst ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'">
-              {{ s.analyst ? 'Online · Claude' : 'Offline' }}
+              {{ s.analyst ? 'Online' : 'Offline' }}
             </span>
           }
         </h2>
         <p class="mt-1 muted">
-          Claude writes read-only SQL against the reporting views, runs it with a locked-down database role, and explains the result. The SQL it ran is shown with every answer.
+          The AI writes read-only SQL against the reporting views, runs it with a locked-down database role, and explains the result. The SQL it ran is shown with every answer.
         </p>
 
         @if (analystOff()) {

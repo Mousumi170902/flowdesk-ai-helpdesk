@@ -1,4 +1,4 @@
-"""HTTP tests with a stand-in for the Claude client, so they run without a credential or network."""
+"""HTTP tests with a stand-in for the model client, so they run without a credential or network."""
 
 from types import SimpleNamespace
 
@@ -38,7 +38,7 @@ class FakeMessages:
             for sql in self.sql_to_run:
                 try:
                     self.tool_outputs.append(tool.call({"sql": sql}))
-                except Exception as error:  # the real runner sends these back to Claude as is_error results
+                except Exception as error:  # the real runner sends these back to the model as is_error results
                     self.tool_outputs.append(f"error: {error}")
             return self._final()
 
@@ -116,6 +116,6 @@ def test_ask_answers_with_the_queries_it_ran_and_the_chosen_table(make_app):
         "queries": [{"sql": "SELECT category, count(*) AS tickets FROM v_ticket_facts GROUP BY 1", "row_count": 2}],
         "table": {"columns": ["category", "tickets"], "rows": [["software", 34], ["network", 19]]},
     }
-    # The guard stopped the first statement before the database saw it, and Claude was told why.
+    # The guard stopped the first statement before the database saw it, and the model was told why.
     assert executed == ["SELECT category, count(*) AS tickets FROM v_ticket_facts GROUP BY 1"]
     assert "one statement" in messages.tool_outputs[0]

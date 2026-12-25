@@ -1,7 +1,7 @@
 [project]
 name = "flowdesk-ai"
 version = "1.0.0"
-description = "Ticket triage and the data analyst for FlowDesk, powered by Claude."
+description = "Ticket triage and the data analyst for FlowDesk, powered by a large language model."
 requires-python = ">=3.11"
 
 [tool.pytest.ini_options]

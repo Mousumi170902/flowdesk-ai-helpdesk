@@ -3,7 +3,7 @@
 PostgreSQL enforces the real limits: the flowdesk_analyst role can only SELECT
 from the reporting views, every query runs in a read-only transaction, and a
 statement timeout applies. This check turns away unsafe SQL early, with a
-message Claude can act on.
+message the model can act on.
 """
 
 import re

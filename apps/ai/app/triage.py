@@ -63,7 +63,7 @@ def triage(client, request: TriageRequest) -> Triage:
         **FALLBACK_OPTIONS,
     )
     if response.stop_reason == "refusal":
-        raise LLMRefusal("Claude declined to triage this ticket.")
+        raise LLMRefusal("The AI declined to triage this ticket.")
     result = response.parsed_output
     if result is None:
         raise ValueError(f"No structured output (stop_reason={response.stop_reason}).")

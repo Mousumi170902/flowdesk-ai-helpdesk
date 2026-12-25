@@ -27,7 +27,7 @@ import { Activity, BellRing, LucideAngularModule, ShieldCheck, Sparkles } from '
             }
           </ul>
         </div>
-        <p class="text-xs text-slate-500">Built with Angular, Node.js, PostgreSQL, Socket.IO and Claude.</p>
+        <p class="text-xs text-slate-500">Built with Angular, Node.js, PostgreSQL and Socket.IO.</p>
       </section>
       <section class="flex items-center justify-center px-6 py-12">
         <div class="w-full max-w-sm">
@@ -43,7 +43,7 @@ import { Activity, BellRing, LucideAngularModule, ShieldCheck, Sparkles } from '
 })
 export class AuthLayout {
   protected readonly features = [
-    { icon: Sparkles, title: 'AI triage', text: 'Claude suggests the category, priority and a first reply.' },
+    { icon: Sparkles, title: 'AI triage', text: 'AI suggests the category, priority and a first reply.' },
     { icon: ShieldCheck, title: 'Approval workflow', text: 'Access and billing requests wait for a manager’s sign-off.' },
     { icon: BellRing, title: 'Live everywhere', text: 'Status changes and notifications arrive instantly.' },
     { icon: Activity, title: 'SLA tracking', text: 'Warnings before deadlines, alerts on breaches, clear reports.' },

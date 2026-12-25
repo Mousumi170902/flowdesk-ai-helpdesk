@@ -14,7 +14,7 @@ export function buildTimeline(comments: Comment[], events: TicketEvent[]): Timel
   return items.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
 
-const TRIAGE_SOURCE: Record<string, string> = { 'Triaged by ai': 'triaged by Claude', 'Triaged by rules': 'triaged by keyword rules', 'Triaged by manual': '' };
+const TRIAGE_SOURCE: Record<string, string> = { 'Triaged by ai': 'triaged by AI', 'Triaged by rules': 'triaged by keyword rules', 'Triaged by manual': '' };
 
 function describeStatus(from: TicketStatus | null, to: TicketStatus): string {
   switch (to) {

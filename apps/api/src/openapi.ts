@@ -80,7 +80,7 @@ route('get', '/api/auth/me', 'Auth', 'The signed-in user', { response: z.object(
 const TicketPage = z.object({ items: z.array(TicketSchema), total: z.number().int(), page: z.number().int(), pageSize: z.number().int() });
 route('get', '/api/tickets', 'Tickets', 'List tickets (requesters see only their own)', { query: ListTicketsQuery, response: TicketPage });
 route('get', '/api/tickets/stats', 'Tickets', 'Counts by status for dashboard cards');
-route('post', '/api/tickets/triage-preview', 'Tickets', 'Suggest category, priority and a reply (Claude, or rules fallback)', { body: TriageBody, response: TriageResultSchema });
+route('post', '/api/tickets/triage-preview', 'Tickets', 'Suggest category, priority and a reply (AI, or rules fallback)', { body: TriageBody, response: TriageResultSchema });
 route('post', '/api/tickets', 'Tickets', 'Raise a ticket', { body: CreateTicketBody, response: z.object({ ticket: TicketSchema }), status: 201 });
 route('get', '/api/tickets/{id}', 'Tickets', 'Ticket with comments, attachments, timeline and allowed actions', { params: IdPath });
 route('patch', '/api/tickets/{id}', 'Tickets', 'Edit details (requester) or priority/category (staff)', { params: IdPath, body: UpdateTicketBody, response: z.object({ ticket: TicketSchema }) });
@@ -122,7 +122,7 @@ route('get', '/api/reports/export.csv', 'Reports', 'Ticket facts as CSV for Powe
   query: z.object({ from: z.iso.date().optional(), to: z.iso.date().optional() }),
 });
 
-route('get', '/api/ai/status', 'AI', 'Whether triage and the analyst run on Claude or the rules fallback');
+route('get', '/api/ai/status', 'AI', 'Whether triage and the analyst run on the AI service or the rules fallback');
 route('post', '/api/ai/ask', 'AI', 'Ask a question about ticket data in plain English (managers)', { body: AskBody });
 route('get', '/api/health', 'System', 'Liveness and database check', { open: true });
 
