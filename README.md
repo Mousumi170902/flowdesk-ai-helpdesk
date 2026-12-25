@@ -1,3 +1,5 @@
+<img src=".github/banner.svg" alt="FlowDesk: AI-powered IT helpdesk with approvals, SLA tracking and live updates" width="100%"/>
+
 # FlowDesk
 
 [![CI](https://github.com/Mousumi170902/flowdesk-ai-helpdesk/actions/workflows/ci.yml/badge.svg)](https://github.com/Mousumi170902/flowdesk-ai-helpdesk/actions/workflows/ci.yml)
